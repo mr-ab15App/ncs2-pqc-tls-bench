@@ -1,0 +1,2 @@
+READY
+SERVER ok=50 cpu_ms_per_hs=0.9124

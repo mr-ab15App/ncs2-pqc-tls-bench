@@ -1,0 +1,2 @@
+READY
+SERVER ok=200 cpu_ms_per_hs=0.4374
