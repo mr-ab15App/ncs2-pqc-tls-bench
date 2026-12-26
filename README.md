@@ -74,8 +74,9 @@ per-direction rate cap.
   handshake bytes over all 6,750 handshakes (all runs and profiles), and the
   server CPU per connection on loopback (mean, minimum and maximum of 5 runs).
 - `results/verify.txt`: checks written by `agg.py` from the raw files: number
-  of files and records, server success counts, and negotiated group and
-  cipher suite of every handshake.
+  of files and records, presence of every (configuration, profile, repetition)
+  file, server success counts, and negotiated group and cipher suite of every
+  handshake. `agg.py` exits with a non-zero status if any check fails.
 
 Each run has 1,000 + 200 + 100 + 50 = 1,350 handshakes per configuration, so
 the experiment has 8 x 5 x 1,350 = 54,000 handshakes. The client stops on any

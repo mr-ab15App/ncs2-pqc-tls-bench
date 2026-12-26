@@ -5,7 +5,7 @@ Writes:
   results/bytes_cpu.csv handshake bytes (all reps, all profiles) and server CPU (P0)
   results/verify.txt    record counts, success, negotiated group and suite
 """
-import csv, glob, os, re, statistics as st, collections
+import csv, glob, os, re, sys, statistics as st, collections
 
 N = {'P0': 1000, 'P1': 200, 'P2': 100, 'P3': 50}   # handshakes per run (reps.sh)
 REPS = 5
@@ -20,6 +20,14 @@ lat = collections.defaultdict(lambda: collections.defaultdict(list))
 byt = collections.defaultdict(lambda: {'s2c': [], 'c2s': []})
 srv = collections.defaultdict(list)
 problems, total, files = [], 0, 0
+# every (configuration, profile, repetition) must have a client and a server file
+for r in range(1, REPS + 1):
+    for label in cfg:
+        for p in N:
+            for kind, ext in (('cli', 'csv'), ('srv', 'txt')):
+                f = f'results/reps/r{r}/{kind}_{label}_{p}.{ext}'
+                if not os.path.exists(f):
+                    problems.append(f'missing {f}')
 for f in sorted(glob.glob('results/reps/r*/cli_*.csv')):
     rep = f.split('/')[2]
     label, p = re.match(r'.*cli_(C\d_.*)_(P\d)\.csv', f).groups()
@@ -64,6 +72,9 @@ with open('results/verify.txt', 'w') as fo:
     fo.write(f'client files: {files} (expected {len(cfg) * REPS * len(N)})\n')
     fo.write(f'handshakes recorded: {total} (expected {exp})\n')
     fo.write('the client exits on any failed handshake, so every recorded row is a completed handshake\n')
-    fo.write(f'rows with wrong group or suite, or count mismatches: {len(problems)}\n')
+    fo.write(f'checked {len(cfg)} configurations x {len(N)} profiles x {REPS} repetitions for client and server files\n')
+    fo.write(f'missing files, rows with wrong group or suite, or count mismatches: {len(problems)}\n')
     fo.writelines(x + '\n' for x in problems[:50])
 print(open('results/verify.txt').read())
+if problems or total != len(cfg) * REPS * sum(N.values()):
+    sys.exit(1)
