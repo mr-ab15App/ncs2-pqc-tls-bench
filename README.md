@@ -7,9 +7,12 @@ The code and results support a journal article under preparation.
 
 ## What is measured
 
-For each configuration: handshake time (client view, TCP connect excluded),
-server-to-client and client-to-server TLS record bytes, client CPU and server
-CPU per handshake. All handshakes use TLS 1.3 with the cipher suite pinned to
+For each configuration: TLS handshake time seen by the client (from the end
+of TCP connect to the end of `SSL_connect`; TCP connect is excluded),
+server-to-client and client-to-server TLS record bytes, client CPU, and
+server-process CPU per connection. The server CPU figure covers the whole
+server loop (accept, `SSL_accept`, one application read, `SSL_shutdown` and
+close), so it is not the cost of the signature alone. All handshakes use TLS 1.3 with the cipher suite pinned to
 `TLS_AES_256_GCM_SHA384` (override with the `SUITE` environment variable).
 
 | Label | Key-exchange group | Certificate chain (leaf / intermediate / root) | NCS-2:2026 note |
@@ -52,7 +55,7 @@ OPENSSL=$OSSL/bin/openssl certs/mkcerts.sh
 
 # full experiment (5 repetitions x 4 profiles x 8 configurations) and summary
 ./reps.sh
-python3 agg.py > results/summary.csv
+python3 agg.py
 ```
 
 `bench.c` is both server (`bench s ...`) and client (`bench c ...`).
@@ -66,10 +69,21 @@ per-direction rate cap.
   summaries, one file per configuration and profile.
 - `results/summary.csv`: per configuration and profile, the mean of the 5
   per-run medians, their minimum and maximum, and the pooled 95th
-  percentile; plus server CPU per handshake and the observed byte counts.
+  percentile of client-observed TLS time.
+- `results/bytes_cpu.csv`: per configuration, the minimum and maximum
+  handshake bytes over all 6,750 handshakes (all runs and profiles), and the
+  server CPU per connection on loopback (mean, minimum and maximum of 5 runs).
+- `results/verify.txt`: checks written by `agg.py` from the raw files: number
+  of files and records, server success counts, and negotiated group and
+  cipher suite of every handshake.
 
-Hardware: Linux VM, 4 vCPUs, x86_64. Every one of the 60,000 handshakes
-succeeded with the intended group and cipher suite.
+Each run has 1,000 + 200 + 100 + 50 = 1,350 handshakes per configuration, so
+the experiment has 8 x 5 x 1,350 = 54,000 handshakes. The client stops on any
+failed handshake, so every recorded row is a completed handshake. All 54,000
+rows show the intended group and `TLS_AES_256_GCM_SHA384`, and every server
+run reports the expected number of successful handshakes.
+
+Hardware: Linux VM, 4 vCPUs, x86_64.
 
 ## Limitations
 

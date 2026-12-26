@@ -1,0 +1,4 @@
+client files: 160 (expected 160)
+handshakes recorded: 54000 (expected 54000)
+the client exits on any failed handshake, so every recorded row is a completed handshake
+rows with wrong group or suite, or count mismatches: 0
