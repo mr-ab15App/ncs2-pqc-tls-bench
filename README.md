@@ -23,14 +23,14 @@ CPU per handshake. All handshakes use TLS 1.3 with the cipher suite pinned to
 | C7 | SecP384r1MLKEM1024 | ML-DSA-87 / ML-DSA-87 / ML-DSA-87 | ADVANCED candidate (P-384 under footnote 8) |
 | C8 | SecP384r1MLKEM1024 | ML-DSA-44 / ML-DSA-44 / ML-DSA-87 | constrained-system exception (footnote 10) |
 
-Every ML-DSA chain is rooted in ML-DSA-87 because control 5-1-3-1 requires
-ADVANCED-level post-quantum algorithms for root CAs. The server sends the leaf
+All ML-DSA chains use an ML-DSA-87 root, since NCS-2 control 5-1-3-1 asks for
+ADVANCED-level PQC in root CAs. The server sends the leaf
 and intermediate certificates; the root is the client's trust anchor.
 
 Network profiles (round-trip time / bandwidth per direction):
 P0 loopback (1,000 handshakes per run), P1 2 ms / 100 Mbit/s (200),
-P2 50 ms / 10 Mbit/s (100), P3 200 ms / 1 Mbit/s (50). Each configuration and
-profile was run five times.
+P2 50 ms / 10 Mbit/s (100), P3 200 ms / 1 Mbit/s (50). Every (configuration,
+profile) pair was repeated 5 times.
 
 ## Requirements
 
@@ -56,27 +56,26 @@ python3 agg.py > results/summary.csv
 ```
 
 `bench.c` is both server (`bench s ...`) and client (`bench c ...`).
-`linkemu.py` is a user-space TCP proxy that adds propagation delay and a
-bandwidth limit in each direction.
+`linkemu.py` is a user-space TCP relay that emulates one-way delay and a
+per-direction rate cap.
 
 ## Results
 
 - `results/reps/r1` to `r5`: raw per-handshake client CSVs
   (`i,tcp_ms,tls_ms,c2s_bytes,s2c_bytes,client_cpu_ms,group,suite`) and server
   summaries, one file per configuration and profile.
-- `results/summary.csv`: per configuration and profile, the mean of the five
-  run medians, the lowest and highest run median, and the pooled 95th
+- `results/summary.csv`: per configuration and profile, the mean of the 5
+  per-run medians, their minimum and maximum, and the pooled 95th
   percentile; plus server CPU per handshake and the observed byte counts.
 
-Test machine: 4-vCPU x86_64 Linux virtual machine. All 60,000 handshakes
-completed and negotiated the configured group and cipher suite.
+Hardware: Linux VM, 4 vCPUs, x86_64. Every one of the 60,000 handshakes
+succeeded with the intended group and cipher suite.
 
 ## Limitations
 
-- Kernel-level emulation (netem) was not available, so packet loss and TCP
-  congestion behavior (for example, the initial congestion window) are not
-  modeled. Flights above about 14.6 kB would usually need an extra round trip
-  on a real path.
+- netem was unavailable on the test host, so loss and TCP congestion control
+  (such as the initial window) are not emulated. On real networks, flights
+  larger than roughly 14.6 kB typically cost one more RTT.
 - Certificates use standalone ML-DSA. OpenSSL 3.6 does not support composite
   ML-DSA certificates (RFC 10073), so a composite chain, as a strict reading of
   NCS-2 control 2-5-2 might require, is not measured.
